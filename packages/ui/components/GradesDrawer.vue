@@ -55,21 +55,23 @@ const worstGrade = computed(() =>
 // /grades; PR3 piggybacks on the existing /proxies endpoint via
 // the proxies store. If unavailable (older backend), fields render
 // as "—".
-const proxyNode = computed(() => {
-  if (!props.proxy) return null
-  // useProxiesStore is auto-imported
+const circuitTripped = computed(() => {
+  // PR4: prefer the WebSocket-fed circuitState map. If absent (no WS,
+  // pre-PR6 backend), fall back to the proxiesStore.alive proxy node
+  // signal so the banner still appears for clearly-dead proxies.
+  const ws = gradesStore.circuitState.get(props.proxy ?? '')
+  if (ws) {
+    if (!ws.tripped_until) return false
+    return new Date(ws.tripped_until).getTime() > Date.now()
+  }
   const proxiesStore = useProxiesStore()
-  return proxiesStore.getNode(props.proxy)
+  const node = proxiesStore.getNode(props.proxy ?? '')
+  return !!(node && node.alive === false)
 })
 
-const circuitTripped = computed(() => {
-  // proxiesStore exposes `alive` per node; if the proxy is not alive
-  // for the default testUrl AND has been failing repeatedly, we surface
-  // a warning. PR6's IsTripped/TrippedUntil on the backend is not yet
-  // exposed via REST, so we degrade gracefully.
-  const node = proxyNode.value
-  return node && node.alive === false
-})
+const failStreak = computed(
+  () => gradesStore.circuitState.get(props.proxy ?? '')?.fail_streak ?? 0,
+)
 
 // Retest button state with countdown
 const retestCooldown = ref(0)
@@ -177,7 +179,9 @@ useEventListener(window, 'keydown', (e) => {
                   {{ t('grades.drawer.circuit.tripped') }}
                 </span>
                 <span class="opacity-80">
-                  {{ t('grades.drawer.circuit.streak', { n: '?' }) }}
+                  {{
+                    t('grades.drawer.circuit.streak', { n: failStreak || '?' })
+                  }}
                 </span>
               </div>
             </div>

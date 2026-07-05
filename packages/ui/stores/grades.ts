@@ -91,6 +91,13 @@ export const useGradesStore = defineStore('grades', () => {
   const backendSupported = ref(true)
   const error = ref<string | null>(null)
 
+  /** PR4: per-proxy circuit-breaker state, fed by WebSocket events.
+   *  Older backends (pre-PR6) don't emit circuit events; the map stays
+   *  empty and the drawer simply renders nothing under the banner. */
+  const circuitState = ref<
+    Map<string, { tripped_until: string | null; fail_streak: number }>
+  >(new Map())
+
   // Throttle bookkeeping
   const lastRetestAllAt = ref<number>(0)
   const lastRetestOneAt = ref<Map<string, number>>(new Map())
@@ -311,6 +318,53 @@ export const useGradesStore = defineStore('grades', () => {
     return out
   }
 
+  // ─── PR4: WebSocket-fed patches ─────────────────────────────────────
+  // Each function replaces the outer Map reference so Pinia's shallow
+  // reactivity triggers component re-renders. Inner Maps are also cloned
+  // to be safe across the next mutation.
+
+  function applySingleUpdate(
+    proxy: string,
+    service: string,
+    result: ServiceProbeResult,
+  ) {
+    const nextOuter = new Map(matrix.value)
+    const oldInner = nextOuter.get(service)
+    const nextInner = new Map(oldInner ?? new Map<string, ServiceProbeResult>())
+    nextInner.set(proxy, result)
+    nextOuter.set(service, nextInner)
+    matrix.value = nextOuter
+    lastLoadedAt.value = new Date()
+  }
+
+  function applyBulkUpdate(results: ServiceProbeResult[]) {
+    const next = new Map<string, Map<string, ServiceProbeResult>>()
+    for (const r of results) {
+      const proxyKey =
+        (r as { proxy?: string }).proxy ?? r.service /* back-compat */
+      let inner = next.get(r.service)
+      if (!inner) {
+        inner = new Map()
+        next.set(r.service, inner)
+      }
+      inner.set(proxyKey, r)
+    }
+    matrix.value = next
+    lastLoadedAt.value = new Date()
+  }
+
+  function applyCircuitEvent(
+    proxy: string,
+    evt: { tripped_until: string | null; fail_streak: number },
+  ) {
+    const next = new Map(circuitState.value)
+    next.set(proxy, {
+      tripped_until: evt.tripped_until,
+      fail_streak: evt.fail_streak,
+    })
+    circuitState.value = next
+  }
+
   return {
     // state
     services,
@@ -320,6 +374,7 @@ export const useGradesStore = defineStore('grades', () => {
     backendSupported,
     error,
     activeJobs,
+    circuitState,
     // derived
     proxyNames,
     cellOf,
@@ -333,6 +388,10 @@ export const useGradesStore = defineStore('grades', () => {
     stopPolling,
     mount,
     unmount,
+    // pr4 ws patches
+    applySingleUpdate,
+    applyBulkUpdate,
+    applyCircuitEvent,
     // aggregations
     worstGradeOf,
     servicesForProxy,
