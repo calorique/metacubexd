@@ -562,5 +562,68 @@
   "profilesDeleteActiveConfirm": "« {name} » est le profil actif. Le supprimer démantèle la configuration en cours. Continuer ?",
   "profilesEditing": "Modification de {name}",
   "quality": "Qualité",
-  "sortDefault": "Défaut"
+  "sortDefault": "Défaut",
+  "grades": {
+    "title": "Node Grades",
+    "description": "Each proxy's letter grade per probed service. Hover a cell for latency, loss, and sample stats.",
+    "filterPlaceholder": "Filter nodes by name",
+    "columns": {
+      "service": "Service",
+      "node": "Node",
+      "type": "Type",
+      "medianMs": "Median",
+      "p95Ms": "P95",
+      "lossPct": "Loss",
+      "samples": "Samples",
+      "lastChecked": "Last Checked",
+      "grade": "Grade"
+    },
+    "group": {
+      "label": "Group",
+      "all": "All nodes",
+      "placeholder": "Pick a smart-select group"
+    },
+    "actions": {
+      "refresh": "Refresh",
+      "retestAll": "Retest all nodes",
+      "retestAllThrottled": "Retest all was throttled. Try again in {seconds}s.",
+      "retestOne": "Retest this node",
+      "retestGroup": "Retest this group",
+      "retestOneThrottled": "Node retest was throttled. Try again in {seconds}s.",
+      "exportCsv": "Export CSV"
+    },
+    "drawer": {
+      "title": "{name} — service grades",
+      "noData": "No probe history yet for this node.",
+      "circuit": {
+        "tripped": "Circuit breaker tripped",
+        "until": "Reopens at {time}",
+        "streak": "Consecutive failures: {n}"
+      },
+      "latency": "{ms} ms"
+    },
+    "empty": {
+      "noBackend": "Backend does not expose /grades.",
+      "updateHint": "Update to Meta mihomo with the grades PR to use this page.",
+      "noProxies": "No nodes available yet.",
+      "noServices": "No probed services yet. Add `builtin: [github, google, ...]` to a smart-select group."
+    },
+    "footer": {
+      "lastRefresh": "Last refreshed {time}",
+      "polling": "Auto-refresh every {seconds}s"
+    },
+    "errors": {
+      "loadFailed": "Failed to load grades: {message}",
+      "retestFailed": "Retest failed: {message}"
+    },
+    "legend": {
+      "title": "Grade thresholds",
+      "A": "A — loss < 5%, median < 200ms",
+      "B": "B — loss < 10%, median < 350ms",
+      "C": "C — otherwise",
+      "D": "D — loss ≥ 20%",
+      "F": "F — loss ≥ 50%",
+      "?": "? — not enough samples"
+    }
+  }
 }
