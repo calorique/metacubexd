@@ -195,7 +195,213 @@ function getMockData(url: string): unknown {
     )
   }
 
+  // ── Grades: PR1 mock patch ─────────────────────────────────────────
+  if (path === 'grades/services') {
+    return {
+      services: [
+        {
+          id: 'github',
+          url: 'https://github.com',
+          domains: [
+            '.github.com',
+            '.githubusercontent.com',
+            '.githubassets.com',
+          ],
+        },
+        {
+          id: 'google',
+          url: 'https://www.google.com/generate_204',
+          domains: ['.google.com', '.youtube.com', '.googlevideo.com'],
+        },
+        {
+          id: 'openai',
+          url: 'https://chat.openai.com',
+          domains: ['.openai.com', '.chatgpt.com'],
+        },
+        {
+          id: 'youtube',
+          url: 'https://www.youtube.com/oembed',
+          domains: ['.youtube.com', '.ytimg.com'],
+        },
+        {
+          id: 'twitter',
+          url: 'https://api.twitter.com/1.1/account/verify_credentials.json',
+          domains: ['.twitter.com', '.x.com', '.twimg.com'],
+        },
+        {
+          id: 'apple',
+          url: 'https://www.apple.com/library/safari/readiness-test',
+          domains: ['.apple.com', '.icloud.com'],
+        },
+      ],
+    }
+  }
+  if (path.startsWith('grades/proxies/') && path.endsWith('/retest')) {
+    return {
+      id: `mock-${Math.random().toString(36).slice(2, 10)}`,
+      state: 'queued',
+      started_at: new Date().toISOString(),
+    }
+  }
+  if (path === 'grades/proxies/retest') {
+    return {
+      id: `mock-${Math.random().toString(36).slice(2, 10)}`,
+      state: 'queued',
+      started_at: new Date().toISOString(),
+    }
+  }
+  if (path.startsWith('grades/group/') && path.endsWith('/retest')) {
+    return {
+      id: `mock-${Math.random().toString(36).slice(2, 10)}`,
+      state: 'queued',
+      started_at: new Date().toISOString(),
+    }
+  }
+  if (path.startsWith('grades/jobs/')) {
+    return {
+      id: path.slice('grades/jobs/'.length),
+      state: 'done',
+      started_at: new Date().toISOString(),
+      ended_at: new Date().toISOString(),
+    }
+  }
+  if (path.startsWith('grades/proxies/') && !path.endsWith('/retest')) {
+    const name = decodeURIComponent(path.slice('grades/proxies/'.length))
+    return { name, grades: _mockGradesForProxy(name) }
+  }
+  if (path === 'grades/proxies') {
+    return { grades: _mockGradesForAll() }
+  }
+
   return {}
+}
+
+const _MOCK_GRADE_SERVICES: {
+  id: string
+  url: string
+  domains: string[]
+  base: Record<string, number>
+}[] = [
+  {
+    id: 'github',
+    url: 'https://github.com',
+    domains: ['.github.com', '.githubusercontent.com', '.githubassets.com'],
+    base: { 'HK-01': 80, 'US-01': 180, 'JP-01': 120, 'SG-01': 90 },
+  },
+  {
+    id: 'google',
+    url: 'https://www.google.com/generate_204',
+    domains: ['.google.com', '.youtube.com', '.googlevideo.com'],
+    base: { 'HK-01': 60, 'US-01': 220, 'JP-01': 90, 'SG-01': 70 },
+  },
+  {
+    id: 'openai',
+    url: 'https://chat.openai.com',
+    domains: ['.openai.com', '.chatgpt.com'],
+    base: { 'HK-01': 250, 'US-01': 90, 'JP-01': 300, 'SG-01': 200 },
+  },
+  {
+    id: 'youtube',
+    url: 'https://www.youtube.com/oembed',
+    domains: ['.youtube.com', '.ytimg.com'],
+    base: { 'HK-01': 70, 'US-01': 200, 'JP-01': 110, 'SG-01': 85 },
+  },
+  {
+    id: 'twitter',
+    url: 'https://api.twitter.com/1.1/account/verify_credentials.json',
+    domains: ['.twitter.com', '.x.com', '.twimg.com'],
+    base: { 'HK-01': 400, 'US-01': 150, 'JP-01': 500, 'SG-01': 380 },
+  },
+  {
+    id: 'apple',
+    url: 'https://www.apple.com/library/safari/readiness-test',
+    domains: ['.apple.com', '.icloud.com'],
+    base: { 'HK-01': 50, 'US-01': 240, 'JP-01': 80, 'SG-01': 60 },
+  },
+]
+const _MOCK_GRADE_PROXIES = ['HK-01', 'US-01', 'JP-01', 'SG-01']
+
+function _mockGradeStats(
+  samples: number,
+  alive: number,
+): {
+  loss_pct: number
+  median_ms: number
+  p95_ms: number
+  stdev_ms: number
+  grade: 'A' | 'B' | 'C' | 'D' | 'F' | '?'
+} {
+  if (samples === 0)
+    return { loss_pct: 0, median_ms: 0, p95_ms: 0, stdev_ms: 0, grade: '?' }
+  if (alive === 0)
+    return { loss_pct: 100, median_ms: 0, p95_ms: 0, stdev_ms: 0, grade: 'F' }
+  const loss = ((samples - alive) / samples) * 100
+  const median = Math.round(50 + Math.random() * 200)
+  const p95 = Math.round(median * (1.4 + Math.random() * 0.6))
+  const stdev = Math.round(median * 0.15)
+  let grade: 'A' | 'B' | 'C' | 'D' | 'F' | '?' = 'C'
+  if (loss >= 50) grade = 'F'
+  else if (loss >= 20) grade = 'D'
+  else if (loss < 5 && median < 200) grade = 'A'
+  else if (loss < 10 && median < 350) grade = 'B'
+  return {
+    loss_pct: loss,
+    median_ms: median,
+    p95_ms: p95,
+    stdev_ms: stdev,
+    grade,
+  }
+}
+
+function _mockSampleDelay(
+  spec: (typeof _MOCK_GRADE_SERVICES)[number],
+  proxy: string,
+): number {
+  const base = spec.base[proxy] ?? 200
+  const jitter = base * 0.3
+  return Math.max(1, Math.round(base - jitter + Math.random() * jitter * 2))
+}
+
+function _mockGradesForAll(): unknown[] {
+  const out: unknown[] = []
+  const now = new Date().toISOString()
+  for (const spec of _MOCK_GRADE_SERVICES) {
+    for (const proxy of _MOCK_GRADE_PROXIES) {
+      const samples = 10 + Math.floor(Math.random() * 20)
+      const alive = Math.floor(samples * (0.7 + Math.random() * 0.3))
+      out.push({
+        proxy,
+        service: spec.id,
+        url: spec.url,
+        samples,
+        alive_samples: alive,
+        ..._mockGradeStats(samples, alive),
+        last_delay_ms: _mockSampleDelay(spec, proxy),
+        last_checked: now,
+      })
+    }
+  }
+  return out
+}
+
+function _mockGradesForProxy(proxyName: string): unknown[] {
+  const out: unknown[] = []
+  const now = new Date().toISOString()
+  for (const spec of _MOCK_GRADE_SERVICES) {
+    const samples = 10 + Math.floor(Math.random() * 20)
+    const alive = Math.floor(samples * (0.7 + Math.random() * 0.3))
+    out.push({
+      proxy: proxyName,
+      service: spec.id,
+      url: spec.url,
+      samples,
+      alive_samples: alive,
+      ..._mockGradeStats(samples, alive),
+      last_delay_ms: _mockSampleDelay(spec, proxyName),
+      last_checked: now,
+    })
+  }
+  return out
 }
 
 export function useRequest() {
@@ -249,10 +455,7 @@ export function useGithubAPI() {
 
 // API Functions
 export type EndpointCheckError =
-  | 'mixed_content'
-  | 'auth_error'
-  | 'network_error'
-  | null
+  'mixed_content' | 'auth_error' | 'network_error' | null
 
 export function checkEndpointAPI(
   url: string,
@@ -415,6 +618,98 @@ export function proxyGroupLatencyTestAPI(
       timeout: Math.max(30_000, timeout * 2 + 10_000),
     })
     .json<Record<string, number>>()
+}
+
+// ─── Grades: PR1 addendum ────────────────────────────────────────────────
+//
+// Added for the `/grades/*` matrix page. Mirrors the existing latency-test
+// patterns: bearer auth via useRequest(), generous client timeouts for
+// fan-out endpoints, and 429 throttle surfaced as a typed error.
+
+interface ThrottleError {
+  isThrottle: true
+  retry_after_ms: number
+  label: string
+}
+
+async function postRetest(
+  path: string,
+  opts: { label: string },
+): Promise<{
+  id: string
+  state: 'queued' | 'running' | 'done' | 'error'
+  started_at: string
+  ended_at?: string
+  error?: string
+}> {
+  const request = useRequest()
+  try {
+    return await request.post(path, { timeout: 10_000 }).json<{
+      id: string
+      state: 'queued' | 'running' | 'done' | 'error'
+      started_at: string
+      ended_at?: string
+      error?: string
+    }>()
+  } catch (err: unknown) {
+    const status = (err as { response?: { status?: number } })?.response?.status
+    if (status === 429) {
+      const throttle: ThrottleError = {
+        isThrottle: true,
+        retry_after_ms: 30_000,
+        label: opts.label,
+      }
+      throw throttle
+    }
+    throw err
+  }
+}
+
+export function fetchGradeServicesAPI() {
+  const request = useRequest()
+  return request
+    .get('grades/services')
+    .json<{ services: { id: string; domains: string[]; url: string }[] }>()
+}
+
+export function fetchAllGradesAPI(opts: { service?: string } = {}) {
+  const request = useRequest()
+  const searchParams: Record<string, string> = {}
+  if (opts.service) searchParams.service = opts.service
+  return request
+    .get('grades/proxies', { searchParams })
+    .json<{ grades: import('~/types/grades').ServiceProbeResult[] }>()
+}
+
+export function fetchProxyGradesAPI(proxyName: string) {
+  const request = useRequest()
+  return request.get(`grades/proxies/${encodeURIComponent(proxyName)}`).json<{
+    name: string
+    grades: import('~/types/grades').ServiceProbeResult[]
+  }>()
+}
+
+export function retestProxyGradesAPI(proxyName: string) {
+  return postRetest(`grades/proxies/${encodeURIComponent(proxyName)}/retest`, {
+    label: proxyName,
+  })
+}
+
+export function retestAllGradesAPI() {
+  return postRetest('grades/proxies/retest', { label: 'all' })
+}
+
+export function retestGroupGradesAPI(groupName: string) {
+  return postRetest(`grades/group/${encodeURIComponent(groupName)}/retest`, {
+    label: groupName,
+  })
+}
+
+export function fetchJobStatusAPI(jobId: string) {
+  const request = useRequest()
+  return request
+    .get(`grades/jobs/${encodeURIComponent(jobId)}`)
+    .json<import('~/types/grades').JobStatus>()
 }
 
 export function fetchRulesAPI() {

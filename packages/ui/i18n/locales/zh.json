@@ -562,5 +562,68 @@
   "profilesDeleteActiveConfirm": "「{name}」是当前激活的配置，删除它会拆除正在运行的配置。是否继续？",
   "profilesEditing": "正在编辑 {name}",
   "quality": "质量",
-  "sortDefault": "默认"
+  "sortDefault": "默认",
+  "grades": {
+    "title": "节点分级",
+    "description": "每个节点对各被探测服务的字母等级。鼠标悬停查看延迟、丢包率与样本统计。",
+    "filterPlaceholder": "按节点名筛选",
+    "columns": {
+      "service": "服务",
+      "node": "节点",
+      "type": "类型",
+      "medianMs": "中位数",
+      "p95Ms": "P95",
+      "lossPct": "丢包",
+      "samples": "样本",
+      "lastChecked": "最近探测",
+      "grade": "等级"
+    },
+    "group": {
+      "label": "分组",
+      "all": "全部节点",
+      "placeholder": "选择一个 smart-select 组"
+    },
+    "actions": {
+      "refresh": "刷新",
+      "retestAll": "重新探测全部节点",
+      "retestAllThrottled": "全部重测被限流，请 {seconds} 秒后重试。",
+      "retestOne": "重新探测此节点",
+      "retestGroup": "重新探测此分组",
+      "retestOneThrottled": "节点重测被限流，请 {seconds} 秒后重试。",
+      "exportCsv": "导出 CSV"
+    },
+    "drawer": {
+      "title": "{name} — 各服务等级",
+      "noData": "该节点暂无探测记录。",
+      "circuit": {
+        "tripped": "熔断器已触发",
+        "until": "将于 {time} 恢复",
+        "streak": "连续失败次数：{n}"
+      },
+      "latency": "{ms} 毫秒"
+    },
+    "empty": {
+      "noBackend": "后端未实现 /grades 接口。",
+      "updateHint": "请升级到带 grades PR 的 Meta mihomo 后再使用此页。",
+      "noProxies": "暂无可用节点。",
+      "noServices": "暂无被探测服务。请在 smart-select 组内添加 builtin: [github, google, ...]。"
+    },
+    "footer": {
+      "lastRefresh": "上次刷新 {time}",
+      "polling": "每 {seconds} 秒自动刷新"
+    },
+    "errors": {
+      "loadFailed": "加载等级失败：{message}",
+      "retestFailed": "重测失败：{message}"
+    },
+    "legend": {
+      "title": "等级阈值",
+      "A": "A — 丢包 < 5%, 中位数 < 200ms",
+      "B": "B — 丢包 < 10%, 中位数 < 350ms",
+      "C": "C — 其他情况",
+      "D": "D — 丢包 ≥ 20%",
+      "F": "F — 丢包 ≥ 50%",
+      "?": "? — 样本不足"
+    }
+  }
 }
