@@ -20,12 +20,6 @@ import {
 
 // ─── Fake HTTP client ─────────────────────────────────────────────────────
 
-interface FakeRequest {
-  method: string
-  url: string
-  searchParams?: Record<string, string>
-}
-
 const fakeResponses = new Map<string, { status: number; body: unknown }>()
 
 function setResponse(key: string, status: number, body: unknown) {
@@ -102,7 +96,7 @@ describe('useApi grades endpoints', () => {
     })
     const r = await fetchGradeServicesAPI()
     expect(r.services).toHaveLength(1)
-    expect(r.services[0].id).toBe('github')
+    expect(r.services[0]?.id).toBe('github')
   })
 
   it('fetchAllGradesAPI passes service filter', async () => {
@@ -112,7 +106,7 @@ describe('useApi grades endpoints', () => {
       ],
     })
     const r = await fetchAllGradesAPI({ service: 'github' })
-    expect(r.grades[0].grade).toBe('A')
+    expect(r.grades[0]?.grade).toBe('A')
   })
 
   it('fetchAllGradesAPI without filter omits searchParams', async () => {
